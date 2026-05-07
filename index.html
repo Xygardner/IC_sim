@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active Filter Lab — Exp 5 · 21BMC205J</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ph:#00ff41;--ph2:rgba(0,255,65,.18);--ph3:rgba(0,255,65,.06);
+  --am:#ffb700;--cy:#00d4ff;--rd:#ff3355;
+  --bg:#020602;--bg2:#040904;--pan:#060b06;--pan2:#09120a;
+  --bd:#0b200b;--bd2:#163516;--bd3:#1e4a1e;
+  --tx:#527752;--tx2:#88aa88;--tx3:#aaccaa;
+  --font-mono:'Share Tech Mono',monospace;
+  --font-head:'Orbitron',monospace;
+  --font-body:'Rajdhani',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--tx2);
+  font-family:var(--font-body);min-height:100vh;
+  overflow-x:hidden;position:relative;
+}
+
+/* ═══ GRID BG ═══ */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,255,65,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,255,65,.025) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 80% 80% at 50% 20%,rgba(0,255,65,.03) 0%,transparent 70%);
+}
+
+/* ═══ HEADER ═══ */
+.hdr{
+  position:sticky;top:0;z-index:200;
+  background:linear-gradient(180deg,#020802 0%,#030903 100%);
+  border-bottom:1px solid var(--bd3);
+  padding:10px 24px;
+  display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+  box-shadow:0 8px 40px rgba(0,255,65,.06);
+}
+.hdr-logo{
+  font-family:var(--font-head);font-size:18px;font-weight:900;
+  color:var(--ph);letter-spacing:4px;line-height:1;
+  text-shadow:0 0 25px var(--ph),0 0 50px rgba(0,255,65,.3);
+  animation:glow-pulse 4s ease-in-out infinite;
+}
+.hdr-sub{
+  font-family:var(--font-mono);font-size:9px;
+  color:var(--tx);letter-spacing:3px;margin-top:3px;
+}
+@keyframes glow-pulse{
+  0%,100%{text-shadow:0 0 20px var(--ph),0 0 40px rgba(0,255,65,.25);}
+  50%{text-shadow:0 0 30px var(--ph),0 0 60px rgba(0,255,65,.5),0 0 90px rgba(0,255,65,.15);}
+}
+
+/* MODE TOGGLE */
+.mode-wrap{display:flex;gap:3px;background:var(--bg);border:1px solid var(--bd);border-radius:3px;padding:3px;}
+.mode-btn{
+  font-family:var(--font-head);font-size:11px;font-weight:700;
+  padding:7px 20px;border:1px solid transparent;border-radius:2px;
+  cursor:pointer;letter-spacing:2px;background:transparent;
+  color:var(--tx);transition:all .2s;position:relative;overflow:hidden;
+}
+.mode-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,255,65,.15),transparent);
+  opacity:0;transition:opacity .2s;
+}
+.mode-btn.active{
+  background:#041504;border-color:var(--ph);color:var(--ph);
+  text-shadow:0 0 12px var(--ph);
+  box-shadow:inset 0 0 20px rgba(0,255,65,.08),0 0 15px rgba(0,255,65,.12);
+}
+.mode-btn.active::before{opacity:1;}
+.mode-btn:not(.active):hover{color:var(--tx2);border-color:var(--bd2);}
+
+/* LIVE READOUT */
+.readout-bar{display:flex;gap:0;margin-left:auto;flex-wrap:wrap;}
+.rd-item{
+  padding:4px 18px;border-left:1px solid var(--bd);
+  display:flex;flex-direction:column;align-items:center;
+}
+.rd-item:first-child{border-left:none;}
+.rd-lbl{font-family:var(--font-mono);font-size:8px;color:var(--tx);letter-spacing:2px;margin-bottom:2px;}
+.rd-val{
+  font-family:var(--font-mono);font-size:15px;color:var(--am);
+  text-shadow:0 0 12px var(--am),0 0 24px rgba(255,183,0,.3);
+  letter-spacing:1px;
+}
+.rd-val.ph{color:var(--ph);text-shadow:0 0 12px var(--ph),0 0 24px rgba(0,255,65,.3);}
+.rd-val.cy{color:var(--cy);text-shadow:0 0 12px var(--cy);}
+
+.led{
+  width:9px;height:9px;border-radius:50%;
+  background:var(--ph);
+  box-shadow:0 0 8px var(--ph),0 0 18px rgba(0,255,65,.5);
+  animation:led-blink 2s step-end infinite;
+}
+@keyframes led-blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+
+/* ═══ MAIN BODY ═══ */
+.body-wrap{position:relative;z-index:1;padding:16px 20px;display:flex;flex-direction:column;gap:14px;}
+
+/* ═══ ROW 1: schematic | crt | controls ═══ */
+.row1{display:grid;grid-template-columns:360px 1fr 270px;gap:14px;}
+@media(max-width:1100px){.row1{grid-template-columns:1fr 1fr;}}
+@media(max-width:720px){.row1{grid-template-columns:1fr;}}
+
+/* ═══ PANEL BASE ═══ */
+.panel{
+  background:var(--pan);
+  border:1px solid var(--bd2);border-radius:6px;overflow:hidden;
+  position:relative;
+}
+.panel-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 14px;
+  background:linear-gradient(90deg,#030a03,#050c05);
+  border-bottom:1px solid var(--bd2);
+}
+.panel-title{
+  font-family:var(--font-head);font-size:9px;font-weight:700;
+  color:var(--ph);letter-spacing:3px;
+  text-shadow:0 0 8px rgba(0,255,65,.4);
+  display:flex;align-items:center;gap:8px;
+}
+.panel-badge{
+  font-family:var(--font-mono);font-size:9px;color:var(--tx);
+  border:1px solid var(--bd);padding:1px 7px;border-radius:2px;
+}
+
+/* ═══ SCHEMATIC PANEL ═══ */
+.schematic-inner{padding:14px 10px 6px;display:flex;justify-content:center;}
+.schematic-svg{width:100%;max-width:360px;overflow:visible;}
+.wire{stroke:var(--ph);stroke-width:1.5;fill:none;filter:drop-shadow(0 0 3px rgba(0,255,65,.4));}
+.opamp-body{fill:#030d03;stroke:var(--ph);stroke-width:1.5;filter:drop-shadow(0 0 6px rgba(0,255,65,.3));}
+.comp-stroke{stroke:var(--ph);stroke-width:1.8;fill:none;}
+.comp-fill{fill:#030d03;stroke:var(--ph);stroke-width:1.5;}
+.src-circle{fill:#030d03;stroke:var(--ph);stroke-width:1.5;}
+.label-sm{
+  font-family:var(--font-mono);font-size:10px;fill:#44aa44;
+}
+.label-comp{
+  font-family:var(--font-mono);font-size:10px;fill:var(--ph);
+  filter:drop-shadow(0 0 4px rgba(0,255,65,.6));
+}
+.power-vcc{font-family:var(--font-mono);font-size:9px;fill:#ff7755;}
+.power-vee{font-family:var(--font-mono);font-size:9px;fill:#55aaff;}
+.particle{r:2.5;fill:var(--ph);opacity:.85;filter:drop-shadow(0 0 4px var(--ph));}
+
+/* Component info strip */
+.comp-strip{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  border-top:1px solid var(--bd2);
+}
+.cs-item{
+  padding:8px 6px;border-right:1px solid var(--bd);
+  display:flex;flex-direction:column;align-items:center;
+}
+.cs-item:last-child{border-right:none;}
+.cs-lbl{font-family:var(--font-mono);font-size:8px;color:var(--tx);letter-spacing:1px;margin-bottom:3px;}
+.cs-val{font-family:var(--font-mono);font-size:12px;color:var(--cy);text-shadow:0 0 8px rgba(0,212,255,.4);}
+
+/* ═══ CRT / BODE PLOT ═══ */
+.crt-panel{display:flex;flex-direction:column;}
+.crt-outer{
+  flex:1;position:relative;
+  background:radial-gradient(ellipse at center,#031203,#020802);
+  padding:14px;
+}
+.crt-bezel{
+  position:relative;border-radius:10px;overflow:hidden;
+  border:2px solid #0a200a;
+  box-shadow:
+    inset 0 0 60px rgba(0,0,0,.7),
+    0 0 0 1px var(--bd),
+    0 0 30px rgba(0,255,65,.07),
+    0 0 70px rgba(0,255,65,.04);
+  background:#010601;
+}
+/* Scanlines overlay */
+.crt-bezel::before{
+  content:'';position:absolute;inset:0;z-index:10;pointer-events:none;border-radius:10px;
+  background:repeating-linear-gradient(
+    to bottom,transparent 0,transparent 2px,
+    rgba(0,0,0,.1) 2px,rgba(0,0,0,.1) 4px
+  );
+}
+/* Vignette overlay */
+.crt-bezel::after{
+  content:'';position:absolute;inset:0;z-index:11;pointer-events:none;border-radius:10px;
+  background:radial-gradient(ellipse 85% 85% at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%);
+}
+#bode-canvas{display:block;width:100%;cursor:crosshair;}
+.crt-overlay{
+  position:absolute;top:22px;left:22px;z-index:20;
+  background:rgba(1,6,1,.92);border:1px solid var(--bd3);
+  padding:8px 12px;border-radius:2px;
+  font-family:var(--font-mono);font-size:11px;color:var(--ph);
+  pointer-events:none;display:none;
+  box-shadow:0 0 15px rgba(0,255,65,.15);
+}
+.crt-overlay span{display:block;line-height:1.7;}
+
+/* Plot controls */
+.plot-ctrl{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 14px;border-top:1px solid var(--bd);
+  background:#030803;flex-wrap:wrap;
+}
+.ctrl-btn{
+  font-family:var(--font-mono);font-size:10px;
+  padding:5px 14px;border:1px solid var(--bd3);
+  background:transparent;color:var(--ph);
+  cursor:pointer;border-radius:2px;letter-spacing:1px;
+  transition:all .15s;
+}
+.ctrl-btn:hover{background:rgba(0,255,65,.07);box-shadow:0 0 10px rgba(0,255,65,.12);}
+.ctrl-btn.on{background:rgba(0,255,65,.1);border-color:var(--ph);}
+.legend{display:flex;gap:14px;margin-left:auto;flex-wrap:wrap;}
+.leg-item{display:flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;color:var(--tx);}
+.leg-line{width:22px;height:2px;}
+
+/* ═══ CONTROLS PANEL ═══ */
+.ctrl-panel{display:flex;flex-direction:column;}
+.param-list{padding:10px;display:flex;flex-direction:column;gap:8px;flex:1;}
+.param-group{background:var(--pan2);border:1px solid var(--bd);border-radius:4px;}
+.pg-hdr{
+  padding:5px 10px;background:#040c04;border-bottom:1px solid var(--bd);
+  font-family:var(--font-mono);font-size:8px;color:var(--tx);letter-spacing:3px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.pg-hdr-tag{
+  background:var(--bd);padding:1px 6px;border-radius:1px;
+  font-size:8px;color:var(--tx);
+}
+.param-item{padding:9px 10px;border-bottom:1px solid var(--bd);}
+.param-item:last-child{border-bottom:none;}
+.pi-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.pi-name{font-family:var(--font-head);font-size:10px;color:var(--tx);letter-spacing:1px;}
+.pi-val{
+  font-family:var(--font-mono);font-size:17px;color:var(--ph);
+  text-shadow:0 0 10px rgba(0,255,65,.55);
+}
+
+/* Custom range slider */
+input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:3px;border-radius:0;outline:none;cursor:pointer;
+  background:var(--bd);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:13px;height:13px;
+  background:var(--ph);border-radius:0;
+  box-shadow:0 0 8px var(--ph),0 0 18px rgba(0,255,65,.4);
+  clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+  transition:box-shadow .1s;
+}
+input[type=range]::-webkit-slider-thumb:hover{
+  box-shadow:0 0 14px var(--ph),0 0 28px rgba(0,255,65,.6);
+}
+input[type=range]::-moz-range-thumb{
+  width:13px;height:13px;background:var(--ph);border:none;border-radius:0;
+  box-shadow:0 0 8px var(--ph);cursor:pointer;
+}
+/* Progress fill via JS custom property */
+input[type=range].has-fill{
+  background:linear-gradient(to right,var(--ph) var(--fill,0%),var(--bd) var(--fill,0%));
+}
+
+/* LED bar */
+.led-bar{height:3px;background:var(--bg);margin-top:5px;overflow:hidden;border-radius:0;}
+.led-bar-fill{
+  height:100%;
+  background:linear-gradient(to right,#002800,#009922,var(--ph));
+  transition:width .08s;
+}
+
+/* ═══ ROW 2: observation table | calcs ═══ */
+.row2{display:grid;grid-template-columns:1fr 310px;gap:14px;}
+@media(max-width:900px){.row2{grid-template-columns:1fr;}}
+
+/* TABLE */
+.obs-wrap{overflow-x:auto;max-height:340px;overflow-y:auto;}
+.obs-table{
+  width:100%;border-collapse:collapse;
+  font-family:var(--font-mono);font-size:11px;
+  position:relative;
+}
+.obs-table thead th{
+  position:sticky;top:0;z-index:5;
+  background:#030a03;color:var(--tx);
+  padding:7px 10px;
+  border-bottom:2px solid var(--bd3);border-right:1px solid var(--bd);
+  letter-spacing:1px;font-size:9px;
+  font-family:var(--font-head);white-space:nowrap;text-align:center;
+}
+.obs-table tbody td{
+  padding:5px 10px;border-bottom:1px solid var(--bd);
+  border-right:1px solid var(--bd);text-align:center;
+  color:var(--tx2);transition:all .15s;
+}
+.obs-table tbody tr:hover td{background:rgba(0,255,65,.02);}
+.obs-table tbody tr.fc-row td{
+  color:var(--ph);background:rgba(0,255,65,.035);
+  text-shadow:0 0 6px rgba(0,255,65,.3);font-weight:700;
+}
+.obs-table td.pos{color:var(--ph);}
+.obs-table td.dim{color:var(--tx);}
+.obs-table td.crit{color:var(--am);text-shadow:0 0 8px rgba(255,183,0,.4);}
+
+/* CALCS */
+.calc-panel{}
+.calc-cards{padding:10px;display:flex;flex-direction:column;gap:8px;}
+.cc{
+  background:var(--pan2);border:1px solid var(--bd);border-radius:3px;
+  padding:10px 12px;position:relative;overflow:hidden;
+}
+.cc::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--ph);box-shadow:0 0 8px var(--ph);
+}
+.cc-lbl{font-family:var(--font-head);font-size:8px;color:var(--tx);letter-spacing:2px;margin-bottom:5px;}
+.cc-val{font-family:var(--font-mono);font-size:22px;color:var(--ph);text-shadow:0 0 10px rgba(0,255,65,.5);line-height:1;}
+.cc-sub{font-family:var(--font-mono);font-size:9px;color:var(--tx);margin-top:3px;}
+.cc.am-card .cc::before{background:var(--am);}
+.cc.am-card .cc-val{color:var(--am);text-shadow:0 0 10px rgba(255,183,0,.5);}
+.cc.cy-card .cc-val{color:var(--cy);text-shadow:0 0 10px rgba(0,212,255,.5);}
+
+/* Error bar */
+.err-bar-wrap{height:4px;background:var(--bd);margin-top:6px;border-radius:0;}
+.err-bar{height:100%;transition:width .3s,background .3s;border-radius:0;}
+
+/* ═══ ROW 3: Q&A ═══ */
+.row3{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:700px){.row3{grid-template-columns:1fr;}}
+
+/* Q&A */
+.qa-list{padding:10px;display:flex;flex-direction:column;gap:6px;}
+.qa-item{border:1px solid var(--bd);border-radius:3px;overflow:hidden;}
+.qa-q{
+  padding:9px 12px;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--pan2);transition:background .15s;
+  font-size:13px;font-weight:600;color:var(--tx3);
+}
+.qa-q:hover{background:#0a150a;}
+.q-num{font-family:var(--font-mono);font-size:10px;color:var(--ph);margin-right:8px;min-width:18px;}
+.qa-arrow{font-size:12px;color:var(--ph);transition:transform .25s;flex-shrink:0;}
+.qa-item.open .qa-arrow{transform:rotate(45deg);}
+.qa-ans{
+  max-height:0;overflow:hidden;transition:max-height .3s ease;
+  background:var(--bg2);
+}
+.qa-item.open .qa-ans{max-height:150px;}
+.qa-ans-inner{
+  padding:10px 12px;font-size:13px;line-height:1.7;
+  color:var(--tx2);border-top:1px solid var(--bd);
+}
+.qa-ans-inner b{color:var(--ph);}
+
+/* ═══ FOOTER ═══ */
+.footer{
+  position:relative;z-index:1;text-align:center;padding:16px;
+  font-family:var(--font-mono);font-size:9px;color:var(--tx);letter-spacing:4px;
+  border-top:1px solid var(--bd);
+}
+
+/* Sweep animation line on canvas */
+#sweep-line{display:none;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--bd3);border-radius:0;}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,255,65,.4);}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header class="hdr">
+  <div>
+    <div class="hdr-logo">ACTIVE FILTER SIM</div>
+    <div class="hdr-sub">EXP 5 · IC µA741 OP-AMP · 21BMC205J · BIOINSTRUMENTATION</div>
+  </div>
+
+  <div class="mode-wrap">
+    <button class="mode-btn active" id="btn-lpf" onclick="setMode('LPF')">▼ LPF</button>
+    <button class="mode-btn" id="btn-hpf" onclick="setMode('HPF')">▲ HPF</button>
+  </div>
+
+  <div class="readout-bar">
+    <div class="rd-item">
+      <div class="rd-lbl">CUT-OFF FREQ</div>
+      <div class="rd-val ph" id="rd-fc">—</div>
+    </div>
+    <div class="rd-item">
+      <div class="rd-lbl">PASSBAND GAIN</div>
+      <div class="rd-val" id="rd-gain">—</div>
+    </div>
+    <div class="rd-item">
+      <div class="rd-lbl">R × C</div>
+      <div class="rd-val cy" id="rd-rc">—</div>
+    </div>
+    <div class="rd-item" style="flex-direction:row;align-items:center;gap:6px;padding:4px 14px;">
+      <div class="led"></div>
+      <span style="font-family:var(--font-mono);font-size:8px;color:var(--tx);letter-spacing:2px;">LIVE</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════ BODY ═══════════════ -->
+<div class="body-wrap">
+
+<!-- ══════ ROW 1 ══════ -->
+<div class="row1">
+
+  <!-- SCHEMATIC PANEL -->
+  <div class="panel" id="schematic-panel">
+    <div class="panel-hdr">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#00ff41" stroke-width="1.2"/><circle cx="5" cy="5" r="1.5" fill="#00ff41"/></svg>
+        CIRCUIT DIAGRAM
+      </div>
+      <div class="panel-badge" id="sch-mode-badge">LPF · 1ST ORDER</div>
+    </div>
+    <div class="schematic-inner">
+      <svg class="schematic-svg" viewBox="0 0 420 245" id="sch-svg">
+        <defs>
+          <filter id="glow-f" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow-strong" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="6" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L6,3 z" fill="#00ff41"/>
+          </marker>
+        </defs>
+
+        <!-- ─── STATIC WIRES ─── -->
+        <!-- source to series comp -->
+        <line id="w-src" x1="63" y1="165" x2="92" y2="165" class="wire"/>
+        <!-- series comp to junction -->
+        <line id="w-sj" x1="155" y1="165" x2="186" y2="165" class="wire"/>
+        <!-- junction to +input -->
+        <line id="w-jp" x1="186" y1="165" x2="252" y2="165" class="wire"/>
+        <!-- shunt comp bottom to GND wire -->
+        <line id="w-shunt-bot" x1="186" y1="205" x2="186" y2="216" class="wire"/>
+        <!-- − input wire going left -->
+        <line id="w-inv" x1="252" y1="120" x2="222" y2="120" class="wire"/>
+        <!-- R1 bottom to GND -->
+        <line id="w-r1b" x1="222" y1="182" x2="222" y2="216" class="wire"/>
+        <!-- R2 feedback horizontal top -->
+        <line id="w-fb-top" x1="222" y1="78" x2="352" y2="78" class="wire"/>
+        <!-- R2 feedback right vertical -->
+        <line id="w-fb-rv" x1="352" y1="78" x2="352" y2="148" class="wire"/>
+        <!-- output -->
+        <line id="w-out" x1="352" y1="148" x2="400" y2="148" class="wire"/>
+
+        <!-- ─── SERIES COMPONENT (R for LPF, C for HPF) ─── -->
+        <g id="series-comp"></g>
+
+        <!-- ─── SHUNT COMPONENT (C for LPF, R for HPF) ─── -->
+        <g id="shunt-comp"></g>
+
+        <!-- ─── R1 (vertical, − to GND) ─── -->
+        <g id="r1-comp"></g>
+
+        <!-- ─── R2 (horizontal, feedback top) ─── -->
+        <g id="r2-comp"></g>
+
+        <!-- ─── Junction dot ─── -->
+        <circle cx="186" cy="165" r="3.5" fill="#00ff41" filter="url(#glow-f)"/>
+        <!-- output feedback junction dot -->
+        <circle cx="352" cy="148" r="3.5" fill="#00ff41" filter="url(#glow-f)"/>
+
+        <!-- ─── OP-AMP ─── -->
+        <polygon points="262,102 262,192 325,148" class="opamp-body" filter="url(#glow-f)"/>
+        <text x="273" y="182" style="font-family:var(--font-mono);font-size:13px;fill:#00ff41;filter:drop-shadow(0 0 4px #00ff41)">+</text>
+        <text x="273" y="124" style="font-family:var(--font-mono);font-size:13px;fill:#00ff41;filter:drop-shadow(0 0 4px #00ff41)">−</text>
+        <text x="285" y="152" style="font-family:var(--font-mono);font-size:8px;fill:#336633;letter-spacing:1px">741</text>
+
+        <!-- ─── POWER PINS ─── -->
+        <line x1="292" y1="102" x2="292" y2="82" class="wire" style="stroke-dasharray:3 2;opacity:.7"/>
+        <text x="296" y="79" class="power-vcc">+Vcc</text>
+        <line x1="292" y1="192" x2="292" y2="212" class="wire" style="stroke-dasharray:3 2;opacity:.7"/>
+        <text x="296" y="224" class="power-vee">−Vcc</text>
+
+        <!-- ─── GND SYMBOLS ─── -->
+        <!-- Shunt GND -->
+        <g id="gnd-shunt">
+          <line x1="174" y1="218" x2="198" y2="218" class="wire"/>
+          <line x1="178" y1="224" x2="194" y2="224" class="wire"/>
+          <line x1="182" y1="230" x2="190" y2="230" class="wire"/>
+        </g>
+        <!-- R1 GND -->
+        <g id="gnd-r1">
+          <line x1="210" y1="218" x2="234" y2="218" class="wire"/>
+          <line x1="214" y1="224" x2="230" y2="224" class="wire"/>
+          <line x1="218" y1="230" x2="226" y2="230" class="wire"/>
+        </g>
+
+        <!-- ─── VI SOURCE ─── -->
+        <circle cx="46" cy="165" r="17" class="src-circle" filter="url(#glow-f)"/>
+        <text x="38" y="162" style="font-family:var(--font-mono);font-size:16px;fill:#00ff41;filter:drop-shadow(0 0 5px #00ff41)">~</text>
+        <text x="18" y="184" class="label-sm">Vi</text>
+
+        <!-- ─── OUTPUT LABEL ─── -->
+        <text x="404" y="153" class="label-comp">Vo</text>
+
+        <!-- ─── COMPONENT LABELS (dynamic) ─── -->
+        <text id="lbl-series" x="118" y="156" class="label-comp" text-anchor="middle">R</text>
+        <text id="lbl-shunt" x="198" y="178" class="label-comp">C</text>
+        <text id="lbl-r1" x="228" y="152" class="label-comp">R1</text>
+        <text id="lbl-r2" x="285" y="70" class="label-comp" text-anchor="middle">R2</text>
+
+        <!-- ─── ANIMATED PARTICLES ─── -->
+        <!-- Source → series comp -->
+        <circle class="particle"><animateMotion dur="1.8s" repeatCount="indefinite" path="M63,165 H92"/></circle>
+        <circle class="particle"><animateMotion dur="1.8s" begin="0.6s" repeatCount="indefinite" path="M63,165 H92"/></circle>
+        <circle class="particle"><animateMotion dur="1.8s" begin="1.2s" repeatCount="indefinite" path="M63,165 H92"/></circle>
+        <!-- series → junction -->
+        <circle class="particle"><animateMotion dur="2s" repeatCount="indefinite" path="M155,165 H186"/></circle>
+        <circle class="particle"><animateMotion dur="2s" begin="0.66s" repeatCount="indefinite" path="M155,165 H186"/></circle>
+        <!-- junction → +input -->
+        <circle class="particle"><animateMotion dur="2.2s" repeatCount="indefinite" path="M186,165 H252"/></circle>
+        <circle class="particle"><animateMotion dur="2.2s" begin="0.73s" repeatCount="indefinite" path="M186,165 H252"/></circle>
+        <circle class="particle"><animateMotion dur="2.2s" begin="1.46s" repeatCount="indefinite" path="M186,165 H252"/></circle>
+        <!-- output feedback path -->
+        <circle class="particle" style="fill:var(--am)"><animateMotion dur="3.5s" repeatCount="indefinite" path="M352,148 L352,78 L222,78 L222,120"/></circle>
+        <circle class="particle" style="fill:var(--am)"><animateMotion dur="3.5s" begin="1.16s" repeatCount="indefinite" path="M352,148 L352,78 L222,78 L222,120"/></circle>
+        <circle class="particle" style="fill:var(--am)"><animateMotion dur="3.5s" begin="2.33s" repeatCount="indefinite" path="M352,148 L352,78 L222,78 L222,120"/></circle>
+        <!-- output to Vo -->
+        <circle class="particle" style="fill:var(--cy)"><animateMotion dur="2s" repeatCount="indefinite" path="M325,148 H400"/></circle>
+        <circle class="particle" style="fill:var(--cy)"><animateMotion dur="2s" begin="0.66s" repeatCount="indefinite" path="M325,148 H400"/></circle>
+      </svg>
+    </div>
+    <div class="comp-strip">
+      <div class="cs-item"><div class="cs-lbl">R</div><div class="cs-val" id="cs-R">—</div></div>
+      <div class="cs-item"><div class="cs-lbl">C</div><div class="cs-val" id="cs-C">—</div></div>
+      <div class="cs-item"><div class="cs-lbl">R1</div><div class="cs-val" id="cs-R1">—</div></div>
+      <div class="cs-item"><div class="cs-lbl">R2</div><div class="cs-val" id="cs-R2">—</div></div>
+      <div class="cs-item"><div class="cs-lbl">Vin</div><div class="cs-val" id="cs-Vin">—</div></div>
+    </div>
+  </div>
+
+  <!-- CRT BODE PLOT -->
+  <div class="panel crt-panel">
+    <div class="panel-hdr">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="none" stroke="#00ff41" stroke-width="1.2"/><line x1="1" y1="8" x2="9" y2="3" stroke="#00ff41" stroke-width="1.2"/></svg>
+        GAIN–FREQUENCY RESPONSE (BODE PLOT)
+      </div>
+      <div class="panel-badge" id="bode-mode-badge">LPF · LOGARITHMIC SCALE</div>
+    </div>
+    <div class="crt-outer">
+      <div class="crt-bezel">
+        <canvas id="bode-canvas" height="320"></canvas>
+        <div class="crt-overlay" id="crt-overlay">
+          <span id="ov-f">f = —</span>
+          <span id="ov-db">A = — dB</span>
+          <span id="ov-vout">Vout = —</span>
+        </div>
+      </div>
+    </div>
+    <div class="plot-ctrl">
+      <button class="ctrl-btn" onclick="runSweep()">▶ SWEEP</button>
+      <button class="ctrl-btn" id="phase-btn" onclick="togglePhase()">φ PHASE</button>
+      <button class="ctrl-btn" id="grid-btn" onclick="toggleGrid()" style="display:none">⊞ GRID</button>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--ph);box-shadow:0 0 6px var(--ph)"></div>Gain</div>
+        <div class="leg-item" id="leg-phase" style="display:none"><div class="leg-line" style="background:var(--am)"></div>Phase</div>
+        <div class="leg-item"><div class="leg-line" style="background:#4a8a00;height:1px;border-top:1px dashed #4a8a00"></div>f<sub>c</sub></div>
+        <div class="leg-item"><div class="leg-line" style="background:#224422;height:1px;border-top:1px dashed #4a6633"></div>−3 dB</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS PANEL -->
+  <div class="panel ctrl-panel">
+    <div class="panel-hdr">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#00ff41" stroke-width="1.2"/><line x1="5" y1="1" x2="5" y2="5" stroke="#00ff41" stroke-width="1.5"/><circle cx="5" cy="7" r="1" fill="#00ff41"/></svg>
+        PARAMETERS
+      </div>
+      <div class="panel-badge">IC 741</div>
+    </div>
+    <div class="param-list">
+
+      <div class="param-group">
+        <div class="pg-hdr">FILTER RC NETWORK<span class="pg-hdr-tag">f<sub>c</sub> = 1/(2πRC)</span></div>
+        <div class="param-item">
+          <div class="pi-top">
+            <div class="pi-name">R</div>
+            <div class="pi-val" id="pv-R">—</div>
+          </div>
+          <input type="range" id="sl-R" min="1000" max="100000" step="500" value="10000" oninput="onParam('R',this)">
+          <div class="led-bar"><div class="led-bar-fill" id="lb-R" style="width:10%"></div></div>
+        </div>
+        <div class="param-item">
+          <div class="pi-top">
+            <div class="pi-name">C</div>
+            <div class="pi-val" id="pv-C">—</div>
+          </div>
+          <input type="range" id="sl-C" min="1" max="1000" step="1" value="16" oninput="onParam('C',this)">
+          <div class="led-bar"><div class="led-bar-fill" id="lb-C" style="width:1.5%"></div></div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="pg-hdr">GAIN NETWORK<span class="pg-hdr-tag">A = 1 + R2/R1</span></div>
+        <div class="param-item">
+          <div class="pi-top">
+            <div class="pi-name">R1</div>
+            <div class="pi-val" id="pv-R1">—</div>
+          </div>
+          <input type="range" id="sl-R1" min="1000" max="100000" step="1000" value="10000" oninput="onParam('R1',this)">
+          <div class="led-bar"><div class="led-bar-fill" id="lb-R1" style="width:10%"></div></div>
+        </div>
+        <div class="param-item">
+          <div class="pi-top">
+            <div class="pi-name">R2</div>
+            <div class="pi-val" id="pv-R2">—</div>
+          </div>
+          <input type="range" id="sl-R2" min="1000" max="100000" step="1000" value="10000" oninput="onParam('R2',this)">
+          <div class="led-bar"><div class="led-bar-fill" id="lb-R2" style="width:10%"></div></div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="pg-hdr">INPUT SIGNAL</div>
+        <div class="param-item">
+          <div class="pi-top">
+            <div class="pi-name">Vin</div>
+            <div class="pi-val" id="pv-Vin">—</div>
+          </div>
+          <input type="range" id="sl-Vin" min="0.1" max="5" step="0.1" value="1" oninput="onParam('Vin',this)">
+          <div class="led-bar"><div class="led-bar-fill" id="lb-Vin" style="width:18%"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div><!-- /row1 -->
+
+<!-- ══════ ROW 2 ══════ -->
+<div class="row2">
+  <!-- OBSERVATION TABLE -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="none" stroke="#00ff41" stroke-width="1.2"/><line x1="1" y1="4" x2="9" y2="4" stroke="#00ff41" stroke-width="0.8"/><line x1="4" y1="1" x2="4" y2="9" stroke="#00ff41" stroke-width="0.8"/></svg>
+        OBSERVATION TABLE
+      </div>
+      <div class="panel-badge" id="obs-title-badge">TABLE I — LPF</div>
+    </div>
+    <div class="obs-wrap">
+      <table class="obs-table">
+        <thead>
+          <tr>
+            <th>SR</th>
+            <th>+Vcc</th>
+            <th>−Vcc</th>
+            <th>R1</th>
+            <th>R2</th>
+            <th>R</th>
+            <th>C</th>
+            <th>Vin (V)</th>
+            <th>Freq (Hz)</th>
+            <th>Vout (V)</th>
+            <th>Gain A (dB)</th>
+          </tr>
+        </thead>
+        <tbody id="obs-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CALCULATIONS -->
+  <div class="panel calc-panel">
+    <div class="panel-hdr">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2,5 H8 M5,2 V8" stroke="#00ff41" stroke-width="1.5"/></svg>
+        CALCULATIONS
+      </div>
+    </div>
+    <div class="calc-cards">
+      <div class="cc">
+        <div class="cc-lbl">THEORETICAL f<sub>c</sub></div>
+        <div class="cc-val" id="cc-fc-t">—</div>
+        <div class="cc-sub">f<sub>cT</sub> = 1 / (2π · R · C)</div>
+      </div>
+      <div class="cc">
+        <div class="cc-lbl">PRACTICAL f<sub>c</sub> (−3 dB)</div>
+        <div class="cc-val" id="cc-fc-p">—</div>
+        <div class="cc-sub">From gain plot crossing −3 dB</div>
+      </div>
+      <div class="cc" id="cc-err-card">
+        <div class="cc-lbl">% ERROR</div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <div class="cc-val" id="cc-err">—</div>
+          <div id="err-icon" style="font-family:var(--font-mono);font-size:11px;color:var(--ph)">✓</div>
+        </div>
+        <div class="cc-sub">|f<sub>cT</sub> − f<sub>cP</sub>| / f<sub>cT</sub> × 100%</div>
+        <div class="err-bar-wrap"><div class="err-bar" id="err-bar"></div></div>
+      </div>
+      <div class="cc" style="--accent:var(--am)">
+        <div class="cc-lbl">PASSBAND GAIN</div>
+        <div class="cc-val" id="cc-pgain" style="color:var(--am);text-shadow:0 0 10px rgba(255,183,0,.5)">—</div>
+        <div class="cc-sub" id="cc-pgain-sub">A = 1 + R2/R1 = —×</div>
+      </div>
+      <div class="cc">
+        <div class="cc-lbl">ROLL-OFF RATE</div>
+        <div class="cc-val" style="font-size:17px">−20 dB/dec</div>
+        <div class="cc-sub">1st order · 45° phase shift at f<sub>c</sub></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /row2 -->
+
+<!-- ══════ ROW 3: Q&A ══════ -->
+<div class="row3">
+  <!-- PRE-LAB -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="4" r="2.5" fill="none" stroke="#00ff41" stroke-width="1.2"/><line x1="5" y1="7" x2="5" y2="9" stroke="#00ff41" stroke-width="1.5"/></svg>
+        PRE-LAB QUESTIONS
+      </div>
+    </div>
+    <div class="qa-list">
+      <div class="qa-item" onclick="toggleQA(this)">
+        <div class="qa-q"><span><span class="q-num">Q1.</span>Define an active filter. How does it differ from a passive filter?</span><span class="qa-arrow">+</span></div>
+        <div class="qa-ans"><div class="qa-ans-inner">An <b>active filter</b> uses active components (op-amps, transistors) alongside passive RC elements to shape the frequency response. Unlike <b>passive filters</b> (only R, L, C), active filters provide <b>signal gain</b>, eliminate bulky inductors, offer high input impedance (no source loading), and allow independent tuning of gain and cutoff frequency.</div></div>
+      </div>
+      <div class="qa-item" onclick="toggleQA(this)">
+        <div class="qa-q"><span><span class="q-num">Q2.</span>List the advantages of active filters over passive filters.</span><span class="qa-arrow">+</span></div>
+        <div class="qa-ans"><div class="qa-ans-inner"><b>1.</b> Provide gain (amplification) in the passband. <b>2.</b> No inductors needed — suitable for low frequencies. <b>3.</b> High input impedance prevents source loading. <b>4.</b> Low output impedance for easy cascading. <b>5.</b> Gain and cutoff can be adjusted independently. <b>6.</b> Better Q factor and sharper roll-off achievable. <b>7.</b> Easier to integrate in IC form.</div></div>
+      </div>
+      <div class="qa-item" onclick="toggleQA(this)">
+        <div class="qa-q"><span><span class="q-num">Q3.</span>Expression for cut-off frequency of a first-order RC filter?</span><span class="qa-arrow">+</span></div>
+        <div class="qa-ans"><div class="qa-ans-inner"><b>f<sub>c</sub> = 1 / (2πRC)</b> — the frequency at which the output power drops to half its passband value (−3 dB), equivalently where the output voltage is 1/√2 ≈ 70.7% of the passband output. The phase shift is 45° at this frequency.</div></div>
+      </div>
+      <div class="qa-item" onclick="toggleQA(this)">
+        <div class="qa-q"><span><span class="q-num">Q4.</span>What is roll-off rate? What is the rate for a 1st-order filter?</span><span class="qa-arrow">+</span></div>
+        <div class="qa-ans"><div class="qa-ans-inner">The <b>roll-off rate</b> is the rate at which the filter attenuates signals beyond the cutoff frequency. For a <b>1st-order filter</b> it is <b>−20 dB/decade</b> (≈ −6 dB/octave). Each additional RC stage adds another −20 dB/dec, so a 2nd-order filter rolls off at −40 dB/dec.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POST-LAB -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">
+        <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="4" r="2.5" fill="none" stroke="#00ff41" stroke-width="1.2"/><line x1="5" y1="7" x2="5" y2="9" stroke="#00ff41" stroke-width="1.5"/></svg>
+        POST-LAB QUESTIONS
+      </div>
+    </div>
+    <div class="qa-list">
+      <div class="qa-item" onclick="toggleQA(this)">
+        <div class="qa-q"><span><span class="q-num">Q1.</span>What will happen if a second RC stage is added?</span><span class="qa-arrow">+</span></div>
+        <div class="qa-ans"><div class="qa-ans-inner">A 2nd RC stage creates a <b>2nd-order filter</b> with a roll-off of <b>−40 dB/decade</b>, providing steeper attenuation and a sharper transition from passband to stopband. The −3 dB frequency shifts slightly, and phase shift increases to a maximum of <b>−180°</b>. The response shape depends on the pole configuration (Butterworth, Chebyshev, etc.).</div></div>
+      </div>
+      <div class="qa-item" onclick="toggleQA(this)">
+        <div class="qa-q"><span><span class="q-num">Q2.</span>List the biomedical applications of LPF and HPF.</span><span class="qa-arrow">+</span></div>
+        <div class="qa-ans"><div class="qa-ans-inner"><b>LPF:</b> ECG signal smoothing (removes HF muscle noise), anti-aliasing before ADC in biosignal acquisition, EMG envelope detection, EEG band extraction (&lt;30 Hz). <b>HPF:</b> DC baseline wander removal in ECG, motion artifact rejection in PPG/SpO2, EEG DC offset removal, separation of fast neural spikes from slow field potentials.</div></div>
+      </div>
+      <div class="qa-item" onclick="toggleQA(this)">
+        <div class="qa-q"><span><span class="q-num">Q3.</span>What type of filter is used for removing 50 Hz powerline interference?</span><span class="qa-arrow">+</span></div>
+        <div class="qa-ans"><div class="qa-ans-inner">A <b>notch filter (band-stop filter)</b> tuned precisely to <b>50 Hz</b> (60 Hz in the US) is used. It creates a deep attenuation notch at the mains frequency while passing all other frequencies. In ECG/EEG systems, a twin-T notch filter or active Wein bridge notch filter is commonly implemented using op-amps for sharp, narrow-band rejection.</div></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /row3 -->
+
+</div><!-- /body-wrap -->
+
+<div class="footer">INTEGRATED CIRCUIT DESIGN FOR BIOINSTRUMENTATION · 21BMC205J · EXPERIMENT 5 · ACTIVE FILTERS</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+const S = {
+  mode:'LPF', R:10000, Cnf:16, R1:10000, R2:10000, Vin:1.0,
+  showPhase:false, sweepT:null, sweepX:null
+};
+const C_NF_TO_F = 1e-9;
+const TWO_PI = 2*Math.PI;
+
+function getC(){ return S.Cnf * C_NF_TO_F; }
+function getFc(){ return 1/(TWO_PI * S.R * getC()); }
+function getPassGain(){ return 1 + S.R2/S.R1; }
+function getPassDB(){ return 20*Math.log10(getPassGain()); }
+
+function gainLin(f){
+  const fc=getFc(), ratio=f/fc, G=getPassGain();
+  if(S.mode==='LPF') return G/Math.sqrt(1+ratio*ratio);
+  return G*ratio/Math.sqrt(1+ratio*ratio);
+}
+function gainDB(f){ return 20*Math.log10(Math.max(gainLin(f),1e-9)); }
+function phaseDeg(f){
+  const ratio = f/getFc();
+  if(S.mode==='LPF') return -Math.atan(ratio)*180/Math.PI;
+  return 90-Math.atan(ratio)*180/Math.PI;
+}
+
+// ═══════════════════════════════════════════════════
+//  FORMAT HELPERS
+// ═══════════════════════════════════════════════════
+function fmtHz(f){
+  if(f>=1e6) return (f/1e6).toFixed(2)+' MHz';
+  if(f>=1e3) return (f/1e3).toFixed(f>=10000?1:2)+' kHz';
+  return f.toFixed(f<100?1:0)+' Hz';
+}
+function fmtR(v){
+  if(v>=1e6) return (v/1e6).toFixed(2)+' MΩ';
+  if(v>=1e3) return (v/1e3).toFixed(v>=10000?0:1)+' kΩ';
+  return v+' Ω';
+}
+function fmtC(nf){
+  if(nf>=1000) return (nf/1000).toFixed(2)+' µF';
+  return nf.toFixed(1)+' nF';
+}
+function fmtV(v){ return v.toFixed(3)+' V'; }
+
+// ═══════════════════════════════════════════════════
+//  SCHEMATIC DRAWING
+// ═══════════════════════════════════════════════════
+function zigzagH(x1,x2,y,n=6,h=5){
+  let d=`M${x1},${y}`;
+  const seg=(x2-x1)*0.7, start=x1+(x2-x1)*0.15;
+  d+=` L${start},${y}`;
+  for(let i=0;i<n;i++){
+    const x=start+(i+0.5)/n*seg;
+    d+=` L${x},${y+(i%2===0?-h:h)}`;
+  }
+  d+=` L${x2-(x2-x1)*0.15},${y} L${x2},${y}`;
+  return d;
+}
+function zigzagV(x,y1,y2,n=5,w=5){
+  let d=`M${x},${y1}`;
+  const seg=(y2-y1)*0.7, start=y1+(y2-y1)*0.15;
+  d+=` L${x},${start}`;
+  for(let i=0;i<n;i++){
+    const yy=start+(i+0.5)/n*seg;
+    d+=` L${x+(i%2===0?-w:w)},${yy}`;
+  }
+  d+=` L${x},${y2-(y2-y1)*0.15} L${x},${y2}`;
+  return d;
+}
+function capH(x1,x2,y,ph=8){
+  const cx=(x1+x2)/2,g=4;
+  return [
+    `<line x1="${x1}" y1="${y}" x2="${cx-g}" y2="${y}" class="wire"/>`,
+    `<line x1="${cx-g}" y1="${y-ph}" x2="${cx-g}" y2="${y+ph}" class="comp-stroke" stroke-width="2.5"/>`,
+    `<line x1="${cx+g}" y1="${y-ph}" x2="${cx+g}" y2="${y+ph}" class="comp-stroke" stroke-width="2.5"/>`,
+    `<line x1="${cx+g}" y1="${y}" x2="${x2}" y2="${y}" class="wire"/>`
+  ].join('');
+}
+function capV(x,y1,y2,pw=8){
+  const cy=(y1+y2)/2,g=4;
+  return [
+    `<line x1="${x}" y1="${y1}" x2="${x}" y2="${cy-g}" class="wire"/>`,
+    `<line x1="${x-pw}" y1="${cy-g}" x2="${x+pw}" y2="${cy-g}" class="comp-stroke" stroke-width="2.5"/>`,
+    `<line x1="${x-pw}" y1="${cy+g}" x2="${x+pw}" y2="${cy+g}" class="comp-stroke" stroke-width="2.5"/>`,
+    `<line x1="${x}" y1="${cy+g}" x2="${x}" y2="${y2}" class="wire"/>`
+  ].join('');
+}
+
+function updateSchematic(){
+  const isLPF = S.mode==='LPF';
+  // Series component: R(LPF) or C(HPF) at x=92..155, y=165
+  document.getElementById('series-comp').innerHTML = isLPF
+    ? `<path d="${zigzagH(92,155,165)}" class="comp-stroke"/>`
+    : capH(92,155,165);
+  // Shunt component: C(LPF) or R(HPF) at x=186, y=165..205
+  document.getElementById('shunt-comp').innerHTML = isLPF
+    ? capV(186,165,205)
+    : `<path d="${zigzagV(186,165,205)}" class="comp-stroke"/>`;
+  // R1 vertical: x=222, y=120..182
+  document.getElementById('r1-comp').innerHTML =
+    `<path d="${zigzagV(222,120,182)}" class="comp-stroke"/>`;
+  // R2 horizontal top: x=222..352, y=78
+  document.getElementById('r2-comp').innerHTML =
+    `<path d="${zigzagH(222,352,78)}" class="comp-stroke"/>`;
+  // Labels
+  document.getElementById('lbl-series').textContent = isLPF?'R':'C';
+  document.getElementById('lbl-shunt').textContent  = isLPF?'C':'R';
+  document.getElementById('sch-mode-badge').textContent = (isLPF?'LPF':'HPF')+' · 1ST ORDER';
+}
+
+// ═══════════════════════════════════════════════════
+//  CANVAS BODE PLOT
+// ═══════════════════════════════════════════════════
+const canvas = document.getElementById('bode-canvas');
+const ctx    = canvas.getContext('2d');
+let dpr=1, pw=0, ph_c=0;
+const MARGIN = {top:42,right:52,bottom:52,left:68};
+const F_MIN=10, F_MAX=1e6;
+
+function fToX(f){ return MARGIN.left+(Math.log10(f)-Math.log10(F_MIN))/(Math.log10(F_MAX)-Math.log10(F_MIN))*pw; }
+function dBToY(dB,dBmin,dBmax){ return MARGIN.top+(1-(dB-dBmin)/(dBmax-dBmin))*ph_c; }
+
+function resizeCanvas(){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  dpr=window.devicePixelRatio||1;
+  const W=rect.width, H=320;
+  canvas.style.width=W+'px';canvas.style.height=H+'px';
+  canvas.width=W*dpr;canvas.height=H*dpr;
+  ctx.scale(dpr,dpr);
+  pw=W-MARGIN.left-MARGIN.right;
+  ph_c=H-MARGIN.top-MARGIN.bottom;
+  drawBode();
+}
+
+function drawBode(sweepX=null){
+  const W=canvas.width/dpr, H=canvas.height/dpr;
+  const fc=getFc(), passDB=getPassDB();
+  const dBmax=passDB+14, dBmin=-62;
+
+  // Clear
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#010601';
+  ctx.fillRect(0,0,W,H);
+
+  // Subtle noise/grain effect
+  const imgData=ctx.getImageData(0,0,W,H);
+  const data=imgData.data;
+  for(let i=0;i<data.length;i+=4){
+    const n=(Math.random()-.5)*4;
+    data[i]=Math.max(0,data[i]+n);
+    data[i+1]=Math.max(0,data[i+1]+n*1.5);
+    data[i+2]=Math.max(0,data[i+2]+n);
+    data[i+3]=255;
+  }
+  ctx.putImageData(imgData,0,0);
+
+  // ── GRID ──
+  ctx.save();
+  // Minor frequency gridlines
+  for(let e=1;e<=6;e++){
+    for(let m=1;m<=9;m++){
+      const f=m*Math.pow(10,e);
+      if(f<F_MIN||f>F_MAX) continue;
+      const x=fToX(f);
+      ctx.strokeStyle=m===1?'rgba(0,255,65,.08)':'rgba(0,255,65,.03)';
+      ctx.lineWidth=m===1?1:0.5;
+      ctx.beginPath();ctx.moveTo(x,MARGIN.top);ctx.lineTo(x,MARGIN.top+ph_c);ctx.stroke();
+    }
+  }
+  // dB gridlines
+  const dbStep=10;
+  for(let dB=Math.ceil(dBmin/dbStep)*dbStep;dB<=dBmax;dB+=dbStep){
+    const y=dBToY(dB,dBmin,dBmax);
+    ctx.strokeStyle=dB===0?'rgba(0,255,65,.1)':'rgba(0,255,65,.04)';
+    ctx.lineWidth=dB===0?1:0.5;
+    ctx.beginPath();ctx.moveTo(MARGIN.left,y);ctx.lineTo(MARGIN.left+pw,y);ctx.stroke();
+  }
+  // Sub-dB (5dB)
+  for(let dB=Math.ceil(dBmin/5)*5;dB<=dBmax;dB+=5){
+    if(dB%10===0) continue;
+    const y=dBToY(dB,dBmin,dBmax);
+    ctx.strokeStyle='rgba(0,255,65,.02)';ctx.lineWidth=0.4;
+    ctx.beginPath();ctx.moveTo(MARGIN.left,y);ctx.lineTo(MARGIN.left+pw,y);ctx.stroke();
+  }
+  ctx.restore();
+
+  // ── AXIS LABELS ──
+  ctx.save();
+  ctx.fillStyle='rgba(0,200,60,.65)';
+  ctx.font=`11px 'Share Tech Mono',monospace`;
+
+  // Frequency axis
+  ctx.textAlign='center';
+  [10,100,1000,10000,100000,1000000].forEach(f=>{
+    const x=fToX(f);
+    const lbl=f>=1e6?'1M':f>=1e3?`${f/1000}k`:`${f}`;
+    ctx.fillText(lbl,x,MARGIN.top+ph_c+18);
+    // tick
+    ctx.strokeStyle='rgba(0,255,65,.3)';ctx.lineWidth=0.8;
+    ctx.beginPath();ctx.moveTo(x,MARGIN.top+ph_c);ctx.lineTo(x,MARGIN.top+ph_c+5);ctx.stroke();
+  });
+
+  // dB axis
+  ctx.textAlign='right';
+  for(let dB=Math.ceil(dBmin/dbStep)*dbStep;dB<=dBmax;dB+=dbStep){
+    const y=dBToY(dB,dBmin,dBmax);
+    ctx.fillText(dB,MARGIN.left-8,y+4);
+    ctx.strokeStyle='rgba(0,255,65,.3)';ctx.lineWidth=0.8;
+    ctx.beginPath();ctx.moveTo(MARGIN.left-4,y);ctx.lineTo(MARGIN.left,y);ctx.stroke();
+  }
+
+  // Axis titles
+  ctx.fillStyle='rgba(0,170,50,.5)';ctx.font=`10px 'Share Tech Mono',monospace`;
+  ctx.textAlign='center';
+  ctx.fillText('Frequency (Hz) — Logarithmic Scale',MARGIN.left+pw/2,H-6);
+  ctx.save();
+  ctx.translate(14,MARGIN.top+ph_c/2);ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center';ctx.fillText('Gain (dB)',0,0);
+  ctx.restore();
+  ctx.restore();
+
+  // ── REFERENCE LINES ──
+  // Passband gain line
+  if(dBToY(passDB,dBmin,dBmax)>=MARGIN.top && dBToY(passDB,dBmin,dBmax)<=MARGIN.top+ph_c){
+    const y=dBToY(passDB,dBmin,dBmax);
+    ctx.save();
+    ctx.strokeStyle='rgba(0,255,65,.18)';ctx.lineWidth=1;
+    ctx.setLineDash([6,4]);
+    ctx.beginPath();ctx.moveTo(MARGIN.left,y);ctx.lineTo(MARGIN.left+pw,y);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(0,255,65,.5)';ctx.font=`9px 'Share Tech Mono',monospace`;
+    ctx.textAlign='left';ctx.fillText(`${passDB.toFixed(1)} dB`,MARGIN.left+4,y-4);
+    ctx.restore();
+  }
+  // -3dB reference line
+  const m3y=dBToY(passDB-3.01,dBmin,dBmax);
+  if(m3y>=MARGIN.top && m3y<=MARGIN.top+ph_c){
+    ctx.save();
+    ctx.strokeStyle='rgba(0,180,60,.25)';ctx.lineWidth=1;
+    ctx.setLineDash([3,6]);
+    ctx.beginPath();ctx.moveTo(MARGIN.left,m3y);ctx.lineTo(MARGIN.left+pw,m3y);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(0,200,60,.4)';ctx.font=`9px 'Share Tech Mono',monospace`;
+    ctx.textAlign='right';ctx.fillText('−3 dB',MARGIN.left+pw-3,m3y-4);
+    ctx.restore();
+  }
+  // fc vertical line
+  const fcX=fToX(fc);
+  if(fcX>=MARGIN.left && fcX<=MARGIN.left+pw){
+    ctx.save();
+    ctx.strokeStyle='rgba(100,200,0,.4)';ctx.lineWidth=1.2;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(fcX,MARGIN.top);ctx.lineTo(fcX,MARGIN.top+ph_c);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(100,230,0,.7)';ctx.font=`9px 'Share Tech Mono',monospace`;
+    ctx.textAlign='center';ctx.fillText(`fc=${fmtHz(fc)}`,fcX,MARGIN.top-6);
+    ctx.restore();
+  }
+
+  // ── REGION LABELS ──
+  ctx.save();
+  ctx.font=`9px 'Orbitron',monospace`;
+  ctx.textAlign='center';
+  const isLPF=S.mode==='LPF';
+  if(isLPF){
+    ctx.fillStyle='rgba(0,255,65,.3)';
+    ctx.fillText('PASS BAND',MARGIN.left+(fcX-MARGIN.left)/2,MARGIN.top+16);
+    ctx.fillStyle='rgba(0,150,50,.2)';
+    ctx.fillText('STOP BAND',fcX+(MARGIN.left+pw-fcX)/2,MARGIN.top+16);
+    // Slope arrow label
+    ctx.fillStyle='rgba(0,180,50,.4)';ctx.font=`9px 'Share Tech Mono',monospace`;
+    ctx.fillText('−20 dB/dec',fcX+(MARGIN.left+pw-fcX)*0.65,dBToY(passDB-20,dBmin,dBmax)-10);
+  } else {
+    ctx.fillStyle='rgba(0,150,50,.2)';
+    ctx.fillText('STOP BAND',MARGIN.left+(fcX-MARGIN.left)/2,MARGIN.top+16);
+    ctx.fillStyle='rgba(0,255,65,.3)';
+    ctx.fillText('PASS BAND',fcX+(MARGIN.left+pw-fcX)/2,MARGIN.top+16);
+    ctx.fillStyle='rgba(0,180,50,.4)';ctx.font=`9px 'Share Tech Mono',monospace`;
+    ctx.fillText('+20 dB/dec',MARGIN.left+(fcX-MARGIN.left)*0.4,dBToY(passDB-20,dBmin,dBmax)+12);
+  }
+  ctx.restore();
+
+  // ── PHASE CURVE ──
+  if(S.showPhase){
+    ctx.save();
+    ctx.strokeStyle='rgba(255,183,0,.55)';ctx.lineWidth=1.5;
+    ctx.shadowBlur=6;ctx.shadowColor='rgba(255,183,0,.4)';
+    ctx.beginPath();
+    for(let px=0;px<=pw;px++){
+      const f=Math.pow(10,Math.log10(F_MIN)+px/pw*(Math.log10(F_MAX)-Math.log10(F_MIN)));
+      const p=phaseDeg(f);
+      // Map phase -180..+90 to the plot using its own scale
+      const phMin=-180,phMax=90;
+      const y=MARGIN.top+(1-(p-phMin)/(phMax-phMin))*ph_c;
+      if(px===0) ctx.moveTo(MARGIN.left+px,y);
+      else ctx.lineTo(MARGIN.left+px,y);
+    }
+    ctx.stroke();ctx.restore();
+  }
+
+  // ── GAIN CURVE (multi-pass glow) ──
+  for(let pass=0;pass<3;pass++){
+    ctx.save();
+    if(pass===0){ctx.strokeStyle='rgba(0,255,65,.12)';ctx.lineWidth=10;ctx.shadowBlur=0;}
+    else if(pass===1){ctx.strokeStyle='rgba(0,255,65,.35)';ctx.lineWidth=4;ctx.shadowBlur=8;ctx.shadowColor='rgba(0,255,65,.5)';}
+    else{ctx.strokeStyle='#00ff41';ctx.lineWidth=2;ctx.shadowBlur=12;ctx.shadowColor='rgba(0,255,65,.8)';}
+    ctx.beginPath();
+    let started=false;
+    for(let px=0;px<=pw;px++){
+      const f=Math.pow(10,Math.log10(F_MIN)+px/pw*(Math.log10(F_MAX)-Math.log10(F_MIN)));
+      const dB=gainDB(f);
+      const y=dBToY(Math.max(dBmin,Math.min(dBmax,dB)),dBmin,dBmax);
+      if(!started){ctx.moveTo(MARGIN.left+px,y);started=true;}
+      else ctx.lineTo(MARGIN.left+px,y);
+    }
+    ctx.stroke();ctx.restore();
+  }
+
+  // ── -3dB MARKER DOT on curve ──
+  const m3f=fc;
+  const m3x=fToX(m3f),m3dy=dBToY(gainDB(m3f),dBmin,dBmax);
+  ctx.save();
+  ctx.fillStyle='#00ff41';ctx.shadowBlur=16;ctx.shadowColor='#00ff41';
+  ctx.beginPath();ctx.arc(m3x,m3dy,4,0,TWO_PI);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(0,255,65,.4)';ctx.lineWidth=1;ctx.setLineDash([2,4]);
+  ctx.beginPath();ctx.moveTo(m3x,m3dy);ctx.lineTo(m3x,MARGIN.top+ph_c);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(m3x,m3dy);ctx.lineTo(MARGIN.left,m3dy);ctx.stroke();
+  ctx.setLineDash([]);ctx.restore();
+
+  // ── SWEEP LINE ──
+  if(sweepX!==null){
+    const sx=MARGIN.left+sweepX;
+    ctx.save();
+    ctx.strokeStyle='rgba(255,183,0,.6)';ctx.lineWidth=1.5;
+    ctx.shadowBlur=10;ctx.shadowColor='rgba(255,183,0,.8)';
+    ctx.beginPath();ctx.moveTo(sx,MARGIN.top);ctx.lineTo(sx,MARGIN.top+ph_c);ctx.stroke();
+    const sf=Math.pow(10,Math.log10(F_MIN)+sweepX/pw*(Math.log10(F_MAX)-Math.log10(F_MIN)));
+    const sdB=gainDB(sf);
+    const sy=dBToY(Math.max(dBmin,Math.min(dBmax,sdB)),dBmin,dBmax);
+    ctx.fillStyle='rgba(255,183,0,.8)';ctx.shadowBlur=8;
+    ctx.beginPath();ctx.arc(sx,sy,4,0,TWO_PI);ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(255,183,0,.7)';ctx.font=`10px 'Share Tech Mono',monospace`;
+    ctx.textAlign='left';
+    const tx=sx+8>MARGIN.left+pw-80?sx-90:sx+8;
+    ctx.fillText(fmtHz(sf),tx,MARGIN.top+14);
+    ctx.fillText(sdB.toFixed(1)+' dB',tx,MARGIN.top+26);
+    ctx.restore();
+  }
+
+  // ── BORDER ──
+  ctx.save();
+  ctx.strokeStyle='rgba(0,255,65,.12)';ctx.lineWidth=1;
+  ctx.strokeRect(MARGIN.left,MARGIN.top,pw,ph_c);
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════
+//  SWEEP ANIMATION
+// ═══════════════════════════════════════════════════
+let sweepRaf=null, sweepStart=null;
+function runSweep(){
+  if(sweepRaf){cancelAnimationFrame(sweepRaf);sweepRaf=null;sweepStart=null;drawBode();return;}
+  sweepStart=null;
+  const duration=2200;
+  function step(ts){
+    if(!sweepStart) sweepStart=ts;
+    const t=Math.min((ts-sweepStart)/duration,1);
+    drawBode(t*pw);
+    if(t<1) sweepRaf=requestAnimationFrame(step);
+    else{sweepRaf=null;sweepStart=null;setTimeout(()=>drawBode(),600);}
+  }
+  sweepRaf=requestAnimationFrame(step);
+}
+
+// ═══════════════════════════════════════════════════
+//  PHASE TOGGLE
+// ═══════════════════════════════════════════════════
+function togglePhase(){
+  S.showPhase=!S.showPhase;
+  document.getElementById('phase-btn').classList.toggle('on',S.showPhase);
+  document.getElementById('leg-phase').style.display=S.showPhase?'flex':'none';
+  drawBode();
+}
+
+// ═══════════════════════════════════════════════════
+//  CANVAS HOVER CROSSHAIR
+// ═══════════════════════════════════════════════════
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const cx=e.clientX-rect.left, cy=e.clientY-rect.top;
+  const ov=document.getElementById('crt-overlay');
+  if(cx<MARGIN.left||cx>MARGIN.left+pw||cy<MARGIN.top||cy>MARGIN.top+ph_c){ov.style.display='none';return;}
+  const px=cx-MARGIN.left;
+  const f=Math.pow(10,Math.log10(F_MIN)+px/pw*(Math.log10(F_MAX)-Math.log10(F_MIN)));
+  const dB=gainDB(f);
+  const vout=(gainLin(f)*S.Vin).toFixed(3);
+  document.getElementById('ov-f').textContent=`f  = ${fmtHz(f)}`;
+  document.getElementById('ov-db').textContent=`A  = ${dB.toFixed(2)} dB`;
+  document.getElementById('ov-vout').textContent=`Vo = ${vout} V`;
+  ov.style.display='block';
+  // Position overlay
+  const ox=cx>MARGIN.left+pw*0.6?22:rect.width-160;
+  ov.style.left=ox+'px';
+  // Draw with crosshair
+  drawBode();
+  const dBmax=getPassDB()+14,dBmin=-62;
+  ctx.save();
+  ctx.strokeStyle='rgba(0,255,65,.25)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(cx,MARGIN.top);ctx.lineTo(cx,MARGIN.top+ph_c);ctx.stroke();
+  ctx.beginPath();const chy=20*Math.log10(Math.max(gainLin(f),1e-9));
+  const cy2=MARGIN.top+(1-(chy-dBmin)/(dBmax-dBmin))*ph_c;
+  ctx.moveTo(MARGIN.left,cy2);ctx.lineTo(MARGIN.left+pw,cy2);ctx.stroke();
+  ctx.setLineDash([]);ctx.restore();
+});
+canvas.addEventListener('mouseleave',()=>{
+  document.getElementById('crt-overlay').style.display='none';
+  drawBode();
+});
+
+// ═══════════════════════════════════════════════════
+//  OBSERVATION TABLE
+// ═══════════════════════════════════════════════════
+const OBS_FREQS=[10,50,100,500,1000,2000,5000,10000,20000,50000,100000,200000,500000];
+
+function updateTable(){
+  const fc=getFc();
+  const tbody=document.getElementById('obs-tbody');
+  let html='';
+  OBS_FREQS.forEach((f,i)=>{
+    const gl=gainLin(f),gdb=gainDB(f),vout=gl*S.Vin;
+    const isFc=Math.abs(f-fc)/fc<0.6&&
+      OBS_FREQS.reduce((a,b)=>Math.abs(b-fc)<Math.abs(a-fc)?b:a)===f;
+    const dbClass=gdb>-3?'pos':gdb<-20?'dim':'crit';
+    const Rstr=fmtR(S.R),Cstr=fmtC(S.Cnf),R1str=fmtR(S.R1),R2str=fmtR(S.R2);
+    html+=`<tr class="${isFc?'fc-row':''}">
+      <td>${i+1}</td>
+      <td style="color:var(--rd)">+18V</td>
+      <td style="color:#55aaff">−18V</td>
+      <td>${R1str}</td>
+      <td>${R2str}</td>
+      <td>${Rstr}</td>
+      <td>${Cstr}</td>
+      <td>${S.Vin.toFixed(1)}</td>
+      <td>${fmtHz(f)}</td>
+      <td>${vout.toFixed(3)}</td>
+      <td class="${dbClass}">${gdb.toFixed(2)}</td>
+    </tr>`;
+  });
+  tbody.innerHTML=html;
+  document.getElementById('obs-title-badge').textContent=`TABLE ${S.mode==='LPF'?'I':'II'} — ${S.mode}`;
+}
+
+// ═══════════════════════════════════════════════════
+//  CALCULATIONS
+// ═══════════════════════════════════════════════════
+function findPracticalFc(){
+  const pdb=getPassDB();
+  const target=pdb-3.01;
+  const isLPF=S.mode==='LPF';
+  const steps=5000;
+  for(let i=0;i<steps-1;i++){
+    const f1=Math.pow(10,Math.log10(F_MIN)+i/steps*(Math.log10(F_MAX)-Math.log10(F_MIN)));
+    const f2=Math.pow(10,Math.log10(F_MIN)+(i+1)/steps*(Math.log10(F_MAX)-Math.log10(F_MIN)));
+    const d1=gainDB(f1),d2=gainDB(f2);
+    if(isLPF&&d1>=target&&d2<target){
+      const t=(target-d1)/(d2-d1);
+      return f1+t*(f2-f1);
+    }
+    if(!isLPF&&d1<target&&d2>=target){
+      const t=(target-d1)/(d2-d1);
+      return f1+t*(f2-f1);
+    }
+  }
+  return getFc();
+}
+
+function updateCalcs(){
+  const fc=getFc(),pfc=findPracticalFc();
+  const err=Math.abs(fc-pfc)/fc*100;
+  const pg=getPassGain(),pgdb=getPassDB();
+  document.getElementById('cc-fc-t').textContent=fmtHz(fc);
+  document.getElementById('cc-fc-p').textContent=fmtHz(pfc);
+  document.getElementById('cc-err').textContent=err.toFixed(2)+'%';
+  document.getElementById('cc-pgain').textContent=pgdb.toFixed(2)+' dB';
+  document.getElementById('cc-pgain-sub').textContent=`A = 1 + R2/R1 = ${pg.toFixed(2)}×`;
+  // Error bar & icon
+  const eb=document.getElementById('err-bar');
+  const pct=Math.min(err,30)/30*100;
+  const col=err<5?'var(--ph)':err<15?'var(--am)':'var(--rd)';
+  eb.style.width=pct+'%';eb.style.background=col;
+  document.getElementById('err-icon').style.color=col;
+  document.getElementById('err-icon').textContent=err<5?'✓':err<15?'△':'✕';
+}
+
+// ═══════════════════════════════════════════════════
+//  HEADER READOUT
+// ═══════════════════════════════════════════════════
+function updateReadout(){
+  const fc=getFc(),pg=getPassDB(),rc=S.R*getC();
+  document.getElementById('rd-fc').textContent=fmtHz(fc);
+  document.getElementById('rd-gain').textContent=pg.toFixed(2)+' dB';
+  document.getElementById('rd-rc').textContent=(rc*1e6).toFixed(2)+' µs';
+}
+
+// ═══════════════════════════════════════════════════
+//  COMPONENT STRIP
+// ═══════════════════════════════════════════════════
+function updateStrip(){
+  document.getElementById('cs-R').textContent=fmtR(S.R);
+  document.getElementById('cs-C').textContent=fmtC(S.Cnf);
+  document.getElementById('cs-R1').textContent=fmtR(S.R1);
+  document.getElementById('cs-R2').textContent=fmtR(S.R2);
+  document.getElementById('cs-Vin').textContent=S.Vin.toFixed(1)+' V';
+}
+
+// ═══════════════════════════════════════════════════
+//  SLIDER VALUE DISPLAY & LED BAR
+// ═══════════════════════════════════════════════════
+function updateSliderUI(id,val,min,max,fmt){
+  document.getElementById('pv-'+id).textContent=fmt(val);
+  const pct=(val-min)/(max-min)*100;
+  document.getElementById('lb-'+id).style.width=Math.max(2,pct)+'%';
+  const sl=document.getElementById('sl-'+id);
+  sl.style.background=`linear-gradient(to right,var(--ph) ${pct}%,var(--bd) ${pct}%)`;
+}
+
+// ═══════════════════════════════════════════════════
+//  MAIN UPDATE
+// ═══════════════════════════════════════════════════
+function update(){
+  updateReadout();
+  updateStrip();
+  updateCalcs();
+  updateTable();
+  drawBode();
+}
+
+// ═══════════════════════════════════════════════════
+//  PARAM HANDLER
+// ═══════════════════════════════════════════════════
+function onParam(id,el){
+  const v=parseFloat(el.value);
+  if(id==='R'){S.R=v;updateSliderUI('R',v,1000,100000,fmtR);}
+  else if(id==='C'){S.Cnf=v;updateSliderUI('C',v,1,1000,fmtC);}
+  else if(id==='R1'){S.R1=v;updateSliderUI('R1',v,1000,100000,fmtR);}
+  else if(id==='R2'){S.R2=v;updateSliderUI('R2',v,1000,100000,fmtR);}
+  else if(id==='Vin'){S.Vin=v;updateSliderUI('Vin',v,0.1,5,x=>x.toFixed(1)+' V');}
+  update();
+}
+
+// ═══════════════════════════════════════════════════
+//  MODE SWITCH
+// ═══════════════════════════════════════════════════
+function setMode(m){
+  S.mode=m;
+  document.getElementById('btn-lpf').classList.toggle('active',m==='LPF');
+  document.getElementById('btn-hpf').classList.toggle('active',m==='HPF');
+  document.getElementById('bode-mode-badge').textContent=m+' · LOGARITHMIC SCALE';
+  updateSchematic();
+  update();
+}
+
+// ═══════════════════════════════════════════════════
+//  Q&A ACCORDION
+// ═══════════════════════════════════════════════════
+function toggleQA(el){
+  const isOpen=el.classList.contains('open');
+  document.querySelectorAll('.qa-item').forEach(i=>i.classList.remove('open'));
+  if(!isOpen) el.classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+function init(){
+  // Init slider UIs
+  updateSliderUI('R',S.R,1000,100000,fmtR);
+  updateSliderUI('C',S.Cnf,1,1000,fmtC);
+  updateSliderUI('R1',S.R1,1000,100000,fmtR);
+  updateSliderUI('R2',S.R2,1000,100000,fmtR);
+  updateSliderUI('Vin',S.Vin,0.1,5,x=>x.toFixed(1)+' V');
+  updateSchematic();
+  resizeCanvas();
+  update();
+}
+
+window.addEventListener('resize',()=>{resizeCanvas();update();});
+window.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
